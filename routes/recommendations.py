@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.encoders import jsonable_encoder
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from middleware.auth import verify_token
@@ -26,19 +27,21 @@ def envelope(data: dict, generated_at: datetime | None = None, regime: str = "UN
 async def latest_report(request: Request) -> dict:
     db: AsyncIOMotorDatabase = request.app.state.db
     report = await db.recommendations.find_one(sort=[("generated_at", -1)])
-    return envelope(report or {}, report.get("generated_at") if report else None, (report or {}).get("market_regime", "UNKNOWN"))
+    safe = jsonable_encoder(report or {})
+    return envelope(safe, report.get("generated_at") if report else None, (report or {}).get("market_regime", "UNKNOWN"))
 
 
 @router.get("/top-pick")
 async def top_pick(request: Request) -> dict:
     db: AsyncIOMotorDatabase = request.app.state.db
     report = await db.recommendations.find_one(sort=[("generated_at", -1)])
-    return envelope((report or {}).get("top_pick", {}), (report or {}).get("generated_at"), (report or {}).get("market_regime", "UNKNOWN"))
+    top = jsonable_encoder((report or {}).get("top_pick") or {})
+    return envelope(top, (report or {}).get("generated_at"), (report or {}).get("market_regime", "UNKNOWN"))
 
 
 @router.get("/{category}")
 async def category_report(category: str, request: Request) -> dict:
     db: AsyncIOMotorDatabase = request.app.state.db
     report = await db.recommendations.find_one(sort=[("generated_at", -1)])
-    data = ((report or {}).get("by_category") or {}).get(category, [])
+    data = jsonable_encoder(((report or {}).get("by_category") or {}).get(category, []))
     return envelope({"category": category, "funds": data}, (report or {}).get("generated_at"), (report or {}).get("market_regime", "UNKNOWN"))

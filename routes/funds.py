@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from middleware.auth import verify_token
@@ -28,7 +29,7 @@ async def get_fund(amfi_code: str, request: Request) -> dict:
     analysis = await db.analysis_results.find_one({"amfi_code": amfi_code}, sort=[("timestamp", -1)])
     if not analysis:
         raise HTTPException(status_code=404, detail="Fund analysis not found")
-    return envelope(analysis, analysis.get("signals", {}).get("market_regime", "UNKNOWN"))
+    return envelope(jsonable_encoder(analysis), analysis.get("signals", {}).get("market_regime", "UNKNOWN"))
 
 
 @router.get("/compare")
@@ -39,7 +40,7 @@ async def compare_funds(codes: str = Query(...), request: Request = None) -> dic
     for code in code_list:
         doc = await db.analysis_results.find_one({"amfi_code": code}, sort=[("timestamp", -1)])
         if doc:
-            items.append(doc)
+            items.append(jsonable_encoder(doc))
     return envelope({"comparison": items})
 
 
