@@ -1,0 +1,23 @@
+# Python cache / bytecode
+__pycache__/
+*.py[cod]
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime / test artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# Local SQLite or temporary files
+*.db
+*.sqlite3
